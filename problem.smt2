@@ -1,0 +1,8 @@
+(set-logic QF_UF)
+(assert true)
+(check-sat)
+(maximize (let ((.def_0 (* n 10))) (let ((.def_1 (* .def_0 (- 1)))) (let ((.def_2 (+ .def_1 800))) (let ((.def_3 (+ n 50))) (let ((.def_4 (* .def_3 .def_2))) .def_4))))))
+(check-sat)
+(get-objectives)
+(get-model)
+(exit)

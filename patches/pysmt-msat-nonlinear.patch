@@ -1,0 +1,39 @@
+Subject: [PATCH] pysmt msat: allow nonlinear multiplication (Symbol*Symbol)
+
+pysmt's MathSAT backend artificially restricts itself to linear integer
+arithmetic and raises NonLinearError in walk_times as soon as it sees two
+non-constant factors. MathSAT itself supports nonlinear arithmetic, so we
+just emit the product straight to the solver instead of bailing out.
+
+Apply from the directory that contains the `pysmt/` package (i.e. your
+venv's site-packages):
+
+    patch -p1 -d "$(python -c 'import pysmt,os;print(os.path.dirname(os.path.dirname(pysmt.__file__)))')" < patches/pysmt-msat-nonlinear.patch
+
+---
+--- a/pysmt/solvers/msat.py
++++ b/pysmt/solvers/msat.py
+@@ -972,16 +972,13 @@ class MSatConverter(Converter, DagWalker):
+         neg = self.walk_not(self.mgr.Not(formula.arg(0)), [args[0]])
+         return mathsat.msat_make_or(self.msat_env(), neg, args[1])
+
+     def walk_times(self, formula, args, **kwargs):
+-        res = args[0]
+-        nl_count = 0 if mathsat.msat_term_is_number(self.msat_env(), res) else 1
+-        for x in args[1:]:
+-            if not mathsat.msat_term_is_number(self.msat_env(), x):
+-                nl_count += 1
+-            if nl_count >= 2:
+-                raise NonLinearError(formula)
+-            else:
+-                res = mathsat.msat_make_times(self.msat_env(), res, x)
+-        return res
++        # Patched: MathSAT supports nonlinear integer/real arithmetic, so emit
++        # Symbol*Symbol products directly instead of raising NonLinearError.
++        res = args[0]
++        for x in args[1:]:
++            res = mathsat.msat_make_times(self.msat_env(), res, x)
++        return res
+
+     def walk_function(self, formula, args, **kwargs):
+         name = formula.function_name()
